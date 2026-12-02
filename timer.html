@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Timer Presisi Milidetik | Pro Countdown</title>
+    <meta name="description" content="Countdown timer presisi milidetik (1.5, 2, 3, 5 menit) dengan audio jernih anti-pecah dan anti-putus untuk smartphone dan desktop.">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#090d16',
+                        card: '#111827',
+                        cardBorder: '#1f2937',
+                    },
+                    animation: {
+                        'alarm-glow': 'alarmGlow 1.2s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        alarmGlow: {
+                            '0%, 100%': { 
+                                boxShadow: '0 0 25px rgba(244, 63, 94, 0.25), inset 0 0 15px rgba(244, 63, 94, 0.1)',
+                                borderColor: 'rgba(244, 63, 94, 0.7)'
+                            },
+                            '50%': { 
+                                boxShadow: '0 0 45px rgba(244, 63, 94, 0.55), inset 0 0 25px rgba(244, 63, 94, 0.2)',
+                                borderColor: 'rgba(251, 113, 133, 1)'
+                            },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Pengaturan dasar untuk mencegah bounce scroll di mobile & menjaga kontras */
+        body {
+            background-color: #090d16;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        /* Tabular numbers agar angka milidetik tidak bergetar saat berubah cepat */
+        .tabular-nums-strict {
+            font-variant-numeric: tabular-nums;
+            font-feature-settings: "tnum" 1, "zero" 1;
+        }
+
+        /* Transisi halus untuk lingkaran SVG progress */
+        .progress-ring__circle {
+            transition: stroke 0.3s ease;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        /* Custom scrollbar tipis jika layar sangat kecil */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090d16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1f2937;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-4 sm:p-6 bg-gradient-to-b from-[#090d16] via-[#0d1424] to-[#090d16]">
+
+    <!-- Header Ringkas -->
+    <header class="w-full max-w-md flex items-center justify-between pt-1 pb-2">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                <!-- Ikon Stopwatch SVG -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="13" r="8"></circle>
+                    <path d="M12 9v4l2 2"></path>
+                    <path d="M5 3 2 6"></path>
+                    <path d="m22 6-3-3"></path>
+                    <path d="M6.38 18.7 4 21"></path>
+                    <path d="M17.64 18.67 20 21"></path>
+                    <path d="M10 2h4"></path>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-100 leading-tight">Countdown Timer</h1>
+                <p class="text-[11px] text-slate-400 flex items-center gap-1.5">
+                    <span id="audioStatusDot" class="w-2 h-2 rounded-full bg-slate-500 inline-block"></span>
+                    <span id="audioStatusText">Audio Siap</span>
+                </p>
+            </div>
+        </div>
+
+        <!-- Tombol Tes Suara -->
+        <button id="testSoundBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 active:scale-95 border border-slate-700/80 text-xs font-medium text-cyan-300 flex items-center gap-1.5 transition-all cursor-pointer min-h-[42px]" title="Uji kejernihan dan volume alarm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <span>Tes Suara</span>
+        </button>
+    </header>
+
+    <!-- Kontainer Utama -->
+    <main id="mainCard" class="w-full max-w-md bg-slate-900/75 backdrop-blur-xl border border-slate-800/90 rounded-3xl p-5 sm:p-7 shadow-2xl transition-all duration-300 my-auto">
+        
+        <!-- Area Lingkaran Timer & Angka Presisi -->
+        <div class="relative flex items-center justify-center my-2 sm:my-4">
+            <!-- SVG Progress Ring -->
+            <svg class="w-64 h-64 sm:w-72 sm:h-72 drop-shadow-[0_0_15px_rgba(6,182,212,0.15)]" viewBox="0 0 260 260">
+                <!-- Track Lingkaran Belakang -->
+                <circle
+                    cx="130"
+                    cy="130"
+                    r="116"
+                    fill="transparent"
+                    stroke="#1e293b"
+                    stroke-width="8"
+                />
+                <!-- Progress Lingkaran Aktif -->
+                <circle
+                    id="progressCircle"
+                    class="progress-ring__circle"
+                    cx="130"
+                    cy="130"
+                    r="116"
+                    fill="transparent"
+                    stroke="#06b6d4"
+                    stroke-width="8"
+                    stroke-linecap="round"
+                    stroke-dasharray="728.85"
+                    stroke-dashoffset="0"
+                />
+            </svg>
+
+            <!-- Tampilan Digital di Tengah Lingkaran -->
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+                <span id="presetBadge" class="text-[11px] font-semibold uppercase tracking-widest text-cyan-400/90 bg-cyan-950/60 border border-cyan-800/50 px-2.5 py-0.5 rounded-full mb-2">
+                    1.5 Menit
+                </span>
+                
+                <!-- Menit : Detik -->
+                <div class="font-mono font-bold text-5xl sm:text-6xl tracking-tight text-white tabular-nums-strict leading-none" id="mainTimeDisplay">
+                    01:30
+                </div>
+                
+                <!-- Milidetik (3 Digit Presisi) -->
+                <div class="font-mono font-medium text-2xl sm:text-3xl text-cyan-400 tabular-nums-strict mt-1.5 tracking-wider" id="msDisplay">
+                    .000
+                </div>
+
+                <!-- Status WakeLock / Berjalan -->
+                <div id="statusLabel" class="text-xs text-slate-400 mt-2.5 h-4 flex items-center gap-1">
+                    Siap dimulai
+                </div>
+            </div>
+        </div>
+
+        <!-- Tombol Banner Darurat Saat Alarm Berbunyi -->
+        <div id="alarmBanner" class="hidden mb-5">
+            <button id="stopAlarmBtn" type="button" class="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500 active:scale-[0.98] text-white font-bold text-base sm:text-lg shadow-lg shadow-rose-950/50 border border-rose-400/40 flex items-center justify-center gap-2.5 transition-all cursor-pointer min-h-[56px]">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 animate-bounce" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                    <line x1="2" y1="2" x2="22" y2="22"></line>
+                </svg>
+                <span>MATIKAN ALARM</span>
+            </button>
+        </div>
+
+        <!-- Kontrol Utama (Start/Pause & Reset) -->
+        <div id="primaryControls" class="grid grid-cols-2 gap-3 mb-6">
+            <button id="startPauseBtn" type="button" class="py-3.5 px-4 rounded-2xl bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 active:scale-[0.98] text-slate-950 font-bold text-base shadow-lg shadow-cyan-950/50 flex items-center justify-center gap-2 transition-all cursor-pointer min-h-[52px]">
+                <svg id="playIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                <svg id="pauseIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 fill-current hidden" viewBox="0 0 24 24">
+                    <rect x="6" y="4" width="4" height="16"></rect>
+                    <rect x="14" y="4" width="4" height="16"></rect>
+                </svg>
+                <span id="startPauseText">Mulai</span>
+            </button>
+
+            <button id="resetBtn" type="button" class="py-3.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-200 font-semibold text-base border border-slate-700/80 flex items-center justify-center gap-2 transition-all cursor-pointer min-h-[52px]">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                    <path d="M3 3v5h5"></path>
+                </svg>
+                <span>Reset</span>
+            </button>
+        </div>
+
+        <!-- Pilihan Waktu Preset Utama -->
+        <div class="mb-5">
+            <div class="flex items-center justify-between mb-2.5">
+                <label class="text-xs font-semibold uppercase tracking-wider text-slate-400">Pilih Durasi Cepat</label>
+                <button id="toggleCustomBtn" type="button" class="text-xs text-cyan-400 hover:text-cyan-300 font-medium underline underline-offset-4 cursor-pointer py-1">
+                    Waktu Kustom
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="presetGrid">
+                <button type="button" data-seconds="90" data-label="1.5 Menit" class="preset-btn active-preset py-3 px-2 rounded-2xl border text-center transition-all cursor-pointer min-h-[54px] flex flex-col items-center justify-center bg-cyan-500/15 border-cyan-400 text-cyan-300 shadow-[0_0_15px_rgba(6,182,212,0.15)]">
+                    <span class="text-sm sm:text-base font-bold leading-tight">1.5 Mnt</span>
+                    <span class="text-[11px] font-mono opacity-80">01:30</span>
+                </button>
+
+                <button type="button" data-seconds="120" data-label="2 Menit" class="preset-btn py-3 px-2 rounded-2xl border border-slate-800 bg-slate-800/50 hover:bg-slate-800 text-slate-300 text-center transition-all cursor-pointer min-h-[54px] flex flex-col items-center justify-center">
+                    <span class="text-sm sm:text-base font-bold leading-tight">2 Mnt</span>
+                    <span class="text-[11px] font-mono text-slate-400">02:00</span>
+                </button>
+
+                <button type="button" data-seconds="180" data-label="3 Menit" class="preset-btn py-3 px-2 rounded-2xl border border-slate-800 bg-slate-800/50 hover:bg-slate-800 text-slate-300 text-center transition-all cursor-pointer min-h-[54px] flex flex-col items-center justify-center">
+                    <span class="text-sm sm:text-base font-bold leading-tight">3 Mnt</span>
+                    <span class="text-[11px] font-mono text-slate-400">03:00</span>
+                </button>
+
+                <button type="button" data-seconds="300" data-label="5 Menit" class="preset-btn py-3 px-2 rounded-2xl border border-slate-800 bg-slate-800/50 hover:bg-slate-800 text-slate-300 text-center transition-all cursor-pointer min-h-[54px] flex flex-col items-center justify-center">
+                    <span class="text-sm sm:text-base font-bold leading-tight">5 Mnt</span>
+                    <span class="text-[11px] font-mono text-slate-400">05:00</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Panel Waktu Kustom (Tersembunyi secara default) -->
+        <div id="customTimePanel" class="hidden mb-5 p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800">
+            <div class="text-xs font-medium text-slate-300 mb-2">Atur Waktu Sendiri (Menit & Detik)</div>
+            <div class="flex items-center gap-2">
+                <div class="flex-1">
+                    <label for="customMin" class="sr-only">Menit</label>
+                    <div class="relative">
+                        <input id="customMin" type="number" min="0" max="99" value="1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-center font-mono text-base text-white focus:outline-none focus:border-cyan-400">
+                        <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-500">mnt</span>
+                    </div>
+                </div>
+                <span class="font-bold text-slate-500">:</span>
+                <div class="flex-1">
+                    <label for="customSec" class="sr-only">Detik</label>
+                    <div class="relative">
+                        <input id="customSec" type="number" min="0" max="59" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-center font-mono text-base text-white focus:outline-none focus:border-cyan-400">
+                        <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-500">dtk</span>
+                    </div>
+                </div>
+                <button id="applyCustomBtn" type="button" class="px-4 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-semibold text-sm transition-all cursor-pointer min-h-[44px]">
+                    Terapkan
+                </button>
+            </div>
+        </div>
+
+        <!-- Pengaturan Nada Alarm Jernih -->
+        <div class="pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <label for="toneSelect" class="text-xs font-medium text-slate-400 flex items-center gap-1.5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 18V5l12-2v13"></path>
+                    <circle cx="6" cy="18" r="3"></circle>
+                    <circle cx="18" cy="16" r="3"></circle>
+                </svg>
+                <span>Karakter Suara Alarm:</span>
+            </label>
+            <select id="toneSelect" class="bg-slate-800/90 border border-slate-700 text-slate-200 text-xs font-medium rounded-xl px-3 py-2.5 focus:outline-none focus:border-cyan-400 cursor-pointer min-h-[40px]">
+                <option value="chime">Harmoni Chime</option>
+                <option value="pulse">Modern Pulse</option>
+                <option value="classic">Bell Klasik</option>
+            </select>
+        </div>
+
+        <!-- Kotak Notifikasi Pesan Internal (Pengganti alert) -->
+        <div id="toastMessage" class="hidden mt-3 text-center text-xs font-medium text-amber-300 bg-amber-950/50 border border-amber-800/50 rounded-xl py-2 px-3"></div>
+    </main>
+
+    <!-- Footer Informatif -->
+    <footer class="w-full max-w-md text-center py-2 text-[11px] text-slate-500">
+        <p>Presisi Tinggi &bull; Keep-Alive untuk Mobile</p>
+    </footer>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. SISTEM AUDIO WEB AUDIO API (ANTI-PECAH & ANTI-HILANG DI SMARTPHONE)
+         * ============================================================================
+         * Dirancang khusus agar:
+         * 1) Tidak pecah/sember di speaker HP kecil (menggunakan DynamicsCompressorNode,
+         *    gelombang sine/triangle lembut, dan ADSR envelope bebas klik).
+         * 2) Tidak hilang/putus saat berulang di iOS Safari & Android Chrome (menggunakan
+         *    silent keep-alive oscillator selama timer berjalan, auto-resume saat
+         *    visibilitychange, dan pembersihan node otomatis pada onended).
+         */
+        class SafeMobileAudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.masterGain = null;
+                this.compressor = null;
+                this.keepAliveOsc = null;
+                this.keepAliveGain = null;
+                this.alarmInterval = null;
+                this.isAlarmPlaying = false;
+                this.selectedTone = 'chime';
+            }
+
+            // Inisialisasi AudioContext saat interaksi pertama pengguna
+            init() {
+                if (!this.ctx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContextClass();
+
+                    // Compressor untuk mencegah distorsi/clipping pada speaker smartphone
+                    this.compressor = this.ctx.createDynamicsCompressor();
+                    this.compressor.threshold.setValueAtTime(-16, this.ctx.currentTime);
+                    this.compressor.knee.setValueAtTime(24, this.ctx.currentTime);
+                    this.compressor.ratio.setValueAtTime(8, this.ctx.currentTime);
+                    this.compressor.attack.setValueAtTime(0.005, this.ctx.currentTime);
+                    this.compressor.release.setValueAtTime(0.15, this.ctx.currentTime);
+
+                    // Master Gain dijaga di level aman (0.85) setelah kompressor
+                    this.masterGain = this.ctx.createGain();
+                    this.masterGain.gain.setValueAtTime(0.85, this.ctx.currentTime);
+
+                    this.compressor.connect(this.masterGain);
+                    this.masterGain.connect(this.ctx.destination);
+                }
+                this.ensureRunning();
+            }
+
+            // Pastikan AudioContext aktif (tidak suspended)
+            async ensureRunning() {
+                if (!this.ctx) this.init();
+                if (this.ctx.state === 'suspended') {
+                    try {
+                        await this.ctx.resume();
+                    } catch (e) {
+                        console.warn('Gagal resume AudioContext:', e);
+                    }
+                }
+                this.updateStatusUI();
+            }
+
+            // Update indikator status audio di header
+            updateStatusUI() {
+                const dot = document.getElementById('audioStatusDot');
+                const text = document.getElementById('audioStatusText');
+                if (!this.ctx) return;
+
+                if (this.ctx.state === 'running') {
+                    dot.className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block shadow-[0_0_8px_#34d399]';
+                    text.textContent = 'Audio Aktif';
+                    text.className = 'text-emerald-400 font-medium';
+                } else {
+                    dot.className = 'w-2 h-2 rounded-full bg-amber-400 inline-block';
+                    text.textContent = 'Ketuk untuk Aktifkan Audio';
+                    text.className = 'text-amber-400';
+                }
+            }
+
+            /**
+             * Menjalankan sinyal senyap (gain 0.0001) selama timer menghitung mundur.
+             * Ini mencegah browser smartphone menidurkan kanal audio saat timer berjalan
+             * 1.5 - 5 menit tanpa suara.
+             */
+            startKeepAlive() {
+                this.ensureRunning();
+                if (this.keepAliveOsc) return;
+
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(40, this.ctx.currentTime); // Frekuensi rendah tak terdengar
+                    gain.gain.setValueAtTime(0.0001, this.ctx.currentTime); // Sangat senyap
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+
+                    this.keepAliveOsc = osc;
+                    this.keepAliveGain = gain;
+                } catch (e) {
+                    console.warn('KeepAlive error:', e);
+                }
+            }
+
+            // Hentikan sinyal senyap saat timer dijeda atau direset
+            stopKeepAlive() {
+                if (this.keepAliveOsc) {
+                    try {
+                        this.keepAliveOsc.stop();
+                        this.keepAliveOsc.disconnect();
+                        this.keepAliveGain.disconnect();
+                    } catch (e) {}
+                    this.keepAliveOsc = null;
+                    this.keepAliveGain = null;
+                }
+            }
+
+            /**
+             * Memainkan satu not tunggal dengan envelope ADSR halus & auto-cleanup
+             */
+            playNote({ freq, startTime, duration, type = 'sine', peakGain = 0.35 }) {
+                if (!this.ctx) return;
+
+                const osc = this.ctx.createOscillator();
+                const noteGain = this.ctx.createGain();
+
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, startTime);
+
+                // Envelope anti-klik (Attack halus -> Decay eksponensial)
+                noteGain.gain.setValueAtTime(0.0001, startTime);
+                noteGain.gain.exponentialRampToValueAtTime(peakGain, startTime + 0.025);
+                noteGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+                osc.connect(noteGain);
+                noteGain.connect(this.compressor);
+
+                osc.start(startTime);
+                osc.stop(startTime + duration + 0.03);
+
+                // Pembersihan memori otomatis setelah bunyi selesai (mencegah audio macet saat berulang)
+                osc.onended = () => {
+                    try {
+                        osc.disconnect();
+                        noteGain.disconnect();
+                    } catch (e) {}
+                };
+            }
+
+            /**
+             * Memainkan satu siklus pola nada sesuai pilihan pengguna
+             */
+            async playPatternOnce(toneType = this.selectedTone) {
+                await this.ensureRunning();
+                const now = this.ctx.currentTime + 0.02;
+
+                if (toneType === 'chime') {
+                    // Harmoni C Major 9 lembut (C5 - E5 - G5 - B5)
+                    this.playNote({ freq: 523.25, startTime: now, duration: 0.45, type: 'sine', peakGain: 0.36 });
+                    this.playNote({ freq: 659.25, startTime: now + 0.13, duration: 0.45, type: 'sine', peakGain: 0.34 });
+                    this.playNote({ freq: 783.99, startTime: now + 0.26, duration: 0.55, type: 'sine', peakGain: 0.34 });
+                    this.playNote({ freq: 1046.50, startTime: now + 0.39, duration: 0.75, type: 'triangle', peakGain: 0.24 });
+                } else if (toneType === 'pulse') {
+                    // Pola ganda modern yang jernih tanpa frekuensi tajam menyakitkan
+                    for (let i = 0; i < 3; i++) {
+                        const offset = i * 0.22;
+                        this.playNote({ freq: 783.99, startTime: now + offset, duration: 0.16, type: 'triangle', peakGain: 0.35 });
+                        this.playNote({ freq: 523.25, startTime: now + offset, duration: 0.16, type: 'sine', peakGain: 0.25 });
+                    }
+                } else {
+                    // Bell Klasik Halus (Harmonik oktaf bersih)
+                    this.playNote({ freq: 880.00, startTime: now, duration: 0.65, type: 'sine', peakGain: 0.36 });
+                    this.playNote({ freq: 1760.00, startTime: now, duration: 0.35, type: 'sine', peakGain: 0.10 });
+                    this.playNote({ freq: 880.00, startTime: now + 0.45, duration: 0.75, type: 'sine', peakGain: 0.34 });
+                }
+            }
+
+            /**
+             * Memulai alarm berulang ketika waktu habis
+             */
+            startAlarmLoop() {
+                this.stopAlarmLoop();
+                this.isAlarmPlaying = true;
+                this.startKeepAlive(); // Pastikan kanal tetap terbuka selama alarm berulang
+
+                // Bunyi pertama langsung dimainkan
+                this.playPatternOnce();
+
+                // Ulangi setiap 1.6 detik dengan pengecekan state AudioContext
+                this.alarmInterval = setInterval(() => {
+                    if (!this.isAlarmPlaying) return;
+                    this.playPatternOnce();
+                }, 1600);
+            }
+
+            /**
+             * Menghentikan alarm berulang
+             */
+            stopAlarmLoop() {
+                this.isAlarmPlaying = false;
+                if (this.alarmInterval) {
+                    clearInterval(this.alarmInterval);
+                    this.alarmInterval = null;
+                }
+                this.stopKeepAlive();
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 2. LOGIKA COUNTDOWN TIMER PRESISI TINGGI (PERFORMANCE.NOW & RAF)
+         * ============================================================================
+         */
+        const audioEngine = new SafeMobileAudioEngine();
+
+        // State Utama Timer
+        let totalDurationMs = 90 * 1000; // Default 1.5 menit (90.000 ms)
+        let remainingMs = totalDurationMs;
+        let endTimePerf = 0;
+        let isRunning = false;
+        let isAlarmRinging = false;
+        let rafId = null;
+        let wakeLock = null;
+        let currentLabel = '1.5 Menit';
+
+        // Referensi Elemen DOM
+        const mainTimeDisplay = document.getElementById('mainTimeDisplay');
+        const msDisplay = document.getElementById('msDisplay');
+        const progressCircle = document.getElementById('progressCircle');
+        const startPauseBtn = document.getElementById('startPauseBtn');
+        const startPauseText = document.getElementById('startPauseText');
+        const playIcon = document.getElementById('playIcon');
+        const pauseIcon = document.getElementById('pauseIcon');
+        const resetBtn = document.getElementById('resetBtn');
+        const presetBtns = document.querySelectorAll('.preset-btn');
+        const presetBadge = document.getElementById('presetBadge');
+        const statusLabel = document.getElementById('statusLabel');
+        const mainCard = document.getElementById('mainCard');
+        const alarmBanner = document.getElementById('alarmBanner');
+        const primaryControls = document.getElementById('primaryControls');
+        const stopAlarmBtn = document.getElementById('stopAlarmBtn');
+        const testSoundBtn = document.getElementById('testSoundBtn');
+        const toneSelect = document.getElementById('toneSelect');
+        const toggleCustomBtn = document.getElementById('toggleCustomBtn');
+        const customTimePanel = document.getElementById('customTimePanel');
+        const applyCustomBtn = document.getElementById('applyCustomBtn');
+        const customMinInput = document.getElementById('customMin');
+        const customSecInput = document.getElementById('customSec');
+        const toastMessage = document.getElementById('toastMessage');
+
+        // Konstanta keliling lingkaran SVG (r = 116 -> 2 * PI * 116 = 728.849)
+        const CIRCLE_CIRCUMFERENCE = 2 * Math.PI * 116;
+        progressCircle.style.strokeDasharray = `${CIRCLE_CIRCUMFERENCE}`;
+
+        // Fungsi menampilkan pesan singkat tanpa alert()
+        function showToast(msg) {
+            toastMessage.textContent = msg;
+            toastMessage.classList.remove('hidden');
+            clearTimeout(toastMessage._timer);
+            toastMessage._timer = setTimeout(() => {
+                toastMessage.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Manajemen Screen Wake Lock agar layar HP tidak mati saat timer berjalan
+        async function requestWakeLock() {
+            if ('wakeLock' in navigator) {
+                try {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                } catch (err) {
+                    // Diabaikan jika baterai lemah atau dibatasi browser
+                }
+            }
+        }
+
+        function releaseWakeLock() {
+            if (wakeLock !== null) {
+                try {
+                    wakeLock.release();
+                } catch (e) {}
+                wakeLock = null;
+            }
+        }
+
+        // Render tampilan angka MM:SS, .ms, dan progress ring
+        function updateDisplay(ms) {
+            const clampedMs = Math.max(0, Math.ceil(ms));
+            const totalSeconds = Math.floor(clampedMs / 1000);
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            const milliseconds = clampedMs % 1000;
+
+            const minStr = String(minutes).padStart(2, '0');
+            const secStr = String(seconds).padStart(2, '0');
+            const msStr = String(milliseconds).padStart(3, '0');
+
+            mainTimeDisplay.textContent = `${minStr}:${secStr}`;
+            msDisplay.textContent = `.${msStr}`;
+
+            // Update Title Tab Browser saat berjalan
+            if (isRunning) {
+                document.title = `${minStr}:${secStr} - ChronoPulse`;
+            } else if (isAlarmRinging) {
+                document.title = `⏰ WAKTU HABIS! - ChronoPulse`;
+            } else {
+                document.title = `Timer Presisi Milidetik | Pro Countdown`;
+            }
+
+            // Update Progress Ring SVG
+            const progressRatio = totalDurationMs > 0 ? (ms / totalDurationMs) : 0;
+            const offset = CIRCLE_CIRCUMFERENCE * (1 - Math.max(0, Math.min(1, progressRatio)));
+            progressCircle.style.strokeDashoffset = offset;
+
+            // Perubahan warna halus saat mendekati habis (< 10 detik)
+            if (isAlarmRinging) {
+                progressCircle.setAttribute('stroke', '#f43f5e');
+                msDisplay.className = 'font-mono font-medium text-2xl sm:text-3xl text-rose-400 tabular-nums-strict mt-1.5 tracking-wider';
+            } else if (ms <= 10000 && ms > 0 && isRunning) {
+                progressCircle.setAttribute('stroke', '#f59e0b');
+                msDisplay.className = 'font-mono font-medium text-2xl sm:text-3xl text-amber-400 tabular-nums-strict mt-1.5 tracking-wider';
+            } else {
+                progressCircle.setAttribute('stroke', '#06b6d4');
+                msDisplay.className = 'font-mono font-medium text-2xl sm:text-3xl text-cyan-400 tabular-nums-strict mt-1.5 tracking-wider';
+            }
+        }
+
+        // Loop animasi presisi tinggi menggunakan performance.now()
+        function tick(now) {
+            if (!isRunning) return;
+
+            remainingMs = endTimePerf - now;
+
+            if (remainingMs <= 0) {
+                remainingMs = 0;
+                isRunning = false;
+                updateDisplay(0);
+                triggerAlarmState();
+                return;
+            }
+
+            updateDisplay(remainingMs);
+            rafId = requestAnimationFrame(tick);
+        }
+
+        // Mulai atau Lanjutkan Timer
+        function startTimer() {
+            if (isAlarmRinging) stopAlarmState();
+            if (remainingMs <= 0) {
+                remainingMs = totalDurationMs;
+            }
+
+            // Unlock audio & aktifkan keep-alive pada interaksi pengguna
+            audioEngine.init();
+            audioEngine.startKeepAlive();
+            requestWakeLock();
+
+            isRunning = true;
+            endTimePerf = performance.now() + remainingMs;
+
+            // Update tampilan tombol menjadi Pause
+            startPauseText.textContent = 'Jeda';
+            playIcon.classList.add('hidden');
+            pauseIcon.classList.remove('hidden');
+            startPauseBtn.className = 'py-3.5 px-4 rounded-2xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-bold text-base shadow-lg shadow-amber-950/40 flex items-center justify-center gap-2 transition-all cursor-pointer min-h-[52px]';
+            statusLabel.textContent = 'Menghitung mundur...';
+            statusLabel.className = 'text-xs text-cyan-400 mt-2.5 h-4 flex items-center gap-1 font-medium';
+
+            rafId = requestAnimationFrame(tick);
+        }
+
+        // Jeda Timer
+        function pauseTimer() {
+            isRunning = false;
+            if (rafId) cancelAnimationFrame(rafId);
+            audioEngine.stopKeepAlive();
+            releaseWakeLock();
+
+            startPauseText.textContent = 'Lanjut';
+            playIcon.classList.remove('hidden');
+            pauseIcon.classList.add('hidden');
+            startPauseBtn.className = 'py-3.5 px-4 rounded-2xl bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 active:scale-[0.98] text-slate-950 font-bold text-base shadow-lg shadow-cyan-950/50 flex items-center justify-center gap-2 transition-all cursor-pointer min-h-[52px]';
+            statusLabel.textContent = 'Dijeda';
+            statusLabel.className = 'text-xs text-amber-400 mt-2.5 h-4 flex items-center gap-1';
+            updateDisplay(remainingMs);
+        }
+
+        // Reset Timer ke durasi terpilih
+        function resetTimer() {
+            isRunning = false;
+            if (rafId) cancelAnimationFrame(rafId);
+            stopAlarmState();
+            audioEngine.stopKeepAlive();
+            releaseWakeLock();
+
+            remainingMs = totalDurationMs;
+            startPauseText.textContent = 'Mulai';
+            playIcon.classList.remove('hidden');
+            pauseIcon.classList.add('hidden');
+            startPauseBtn.className = 'py-3.5 px-4 rounded-2xl bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 active:scale-[0.98] text-slate-950 font-bold text-base shadow-lg shadow-cyan-950/50 flex items-center justify-center gap-2 transition-all cursor-pointer min-h-[52px]';
+            statusLabel.textContent = 'Siap dimulai';
+            statusLabel.className = 'text-xs text-slate-400 mt-2.5 h-4 flex items-center gap-1';
+            updateDisplay(remainingMs);
+        }
+
+        // Saat waktu mencapai 00:00.000
+        function triggerAlarmState() {
+            isAlarmRinging = true;
+            mainCard.classList.add('animate-alarm-glow');
+            alarmBanner.classList.remove('hidden');
+            primaryControls.classList.add('hidden');
+            statusLabel.textContent = 'Waktu Selesai!';
+            statusLabel.className = 'text-xs text-rose-400 font-bold mt-2.5 h-4 flex items-center gap-1';
+
+            // Getar lembut pada smartphone Android yang mendukung Vibration API
+            if ('vibrate' in navigator) {
+                try {
+                    navigator.vibrate([300, 150, 300, 150, 400]);
+                } catch (e) {}
+            }
+
+            audioEngine.startAlarmLoop();
+            updateDisplay(0);
+        }
+
+        // Mematikan alarm & mengembalikan kontrol
+        function stopAlarmState() {
+            if (!isAlarmRinging) return;
+            isAlarmRinging = false;
+            audioEngine.stopAlarmLoop();
+            releaseWakeLock();
+
+            if ('vibrate' in navigator) {
+                try {
+                    navigator.vibrate(0);
+                } catch (e) {}
+            }
+
+            mainCard.classList.remove('animate-alarm-glow');
+            alarmBanner.classList.add('hidden');
+            primaryControls.classList.remove('hidden');
+
+            // Siapkan ulang ke durasi awal agar siap dipakai lagi
+            remainingMs = totalDurationMs;
+            startPauseText.textContent = 'Mulai';
+            playIcon.classList.remove('hidden');
+            pauseIcon.classList.add('hidden');
+            startPauseBtn.className = 'py-3.5 px-4 rounded-2xl bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 active:scale-[0.98] text-slate-950 font-bold text-base shadow-lg shadow-cyan-950/50 flex items-center justify-center gap-2 transition-all cursor-pointer min-h-[52px]';
+            statusLabel.textContent = 'Siap dimulai';
+            statusLabel.className = 'text-xs text-slate-400 mt-2.5 h-4 flex items-center gap-1';
+            updateDisplay(remainingMs);
+        }
+
+        // Mengatur durasi baru (dari preset atau kustom)
+        function setDuration(seconds, label) {
+            audioEngine.init(); // Pre-warm audio saat user memilih preset
+            totalDurationMs = seconds * 1000;
+            currentLabel = label;
+            presetBadge.textContent = label;
+            resetTimer();
+        }
+
+        /**
+         * ============================================================================
+         * 3. EVENT LISTENERS & VISIBILITY RECOVERY
+         * ============================================================================
+         */
+        startPauseBtn.addEventListener('click', () => {
+            if (isRunning) {
+                pauseTimer();
+            } else {
+                startTimer();
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            audioEngine.init();
+            resetTimer();
+        });
+
+        stopAlarmBtn.addEventListener('click', () => {
+            stopAlarmState();
+        });
+
+        // Tombol Preset (1.5, 2, 3, 5 Menit)
+        presetBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                // Update gaya tombol aktif
+                presetBtns.forEach(b => {
+                    b.className = 'preset-btn py-3 px-2 rounded-2xl border border-slate-800 bg-slate-800/50 hover:bg-slate-800 text-slate-300 text-center transition-all cursor-pointer min-h-[54px] flex flex-col items-center justify-center';
+                    b.querySelector('span:last-child').className = 'text-[11px] font-mono text-slate-400';
+                });
+                btn.className = 'preset-btn active-preset py-3 px-2 rounded-2xl border text-center transition-all cursor-pointer min-h-[54px] flex flex-col items-center justify-center bg-cyan-500/15 border-cyan-400 text-cyan-300 shadow-[0_0_15px_rgba(6,182,212,0.15)]';
+                btn.querySelector('span:last-child').className = 'text-[11px] font-mono opacity-80';
+
+                const seconds = parseInt(btn.getAttribute('data-seconds'), 10);
+                const label = btn.getAttribute('data-label');
+                customTimePanel.classList.add('hidden');
+                setDuration(seconds, label);
+            });
+        });
+
+        // Toggle Panel Waktu Kustom
+        toggleCustomBtn.addEventListener('click', () => {
+            audioEngine.init();
+            customTimePanel.classList.toggle('hidden');
+        });
+
+        // Terapkan Waktu Kustom
+        applyCustomBtn.addEventListener('click', () => {
+            const mins = Math.max(0, Math.min(99, parseInt(customMinInput.value, 10) || 0));
+            const secs = Math.max(0, Math.min(59, parseInt(customSecInput.value, 10) || 0));
+            const totalSecs = (mins * 60) + secs;
+
+            if (totalSecs <= 0) {
+                showToast('Masukkan durasi minimal 1 detik.');
+                return;
+            }
+
+            // Hilangkan sorotan dari preset utama
+            presetBtns.forEach(b => {
+                b.className = 'preset-btn py-3 px-2 rounded-2xl border border-slate-800 bg-slate-800/50 hover:bg-slate-800 text-slate-300 text-center transition-all cursor-pointer min-h-[54px] flex flex-col items-center justify-center';
+                b.querySelector('span:last-child').className = 'text-[11px] font-mono text-slate-400';
+            });
+
+            const label = mins > 0 && secs > 0 ? `${mins}m ${secs}d` : (mins > 0 ? `${mins} Menit` : `${secs} Detik`);
+            setDuration(totalSecs, `Kustom (${label})`);
+            customTimePanel.classList.add('hidden');
+        });
+
+        // Pemilihan Karakter Suara Alarm
+        toneSelect.addEventListener('change', (e) => {
+            audioEngine.selectedTone = e.target.value;
+            audioEngine.playPatternOnce(e.target.value);
+        });
+
+        // Tombol Tes Suara
+        testSoundBtn.addEventListener('click', () => {
+            audioEngine.playPatternOnce();
+            showToast('Memutar sampel suara alarm...');
+        });
+
+        // Pemulihan otomatis saat layar smartphone aktif kembali / pindah tab
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                if (audioEngine.ctx) {
+                    audioEngine.ensureRunning();
+                }
+                if (isRunning) {
+                    requestWakeLock();
+                    // Sinkronisasi ulang segera dengan performance.now()
+                    const now = performance.now();
+                    remainingMs = endTimePerf - now;
+                    if (remainingMs <= 0) {
+                        remainingMs = 0;
+                        isRunning = false;
+                        updateDisplay(0);
+                        triggerAlarmState();
+                    } else {
+                        updateDisplay(remainingMs);
+                    }
+                }
+            }
+        });
+
+        // Shortcut Keyboard untuk pengguna Desktop (Spasi = Start/Pause, R = Reset, Esc = Matikan Alarm)
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (isAlarmRinging) {
+                    stopAlarmState();
+                } else if (isRunning) {
+                    pauseTimer();
+                } else {
+                    startTimer();
+                }
+            } else if (e.key === 'r' || e.key === 'R') {
+                resetTimer();
+            } else if (e.key === 'Escape' && isAlarmRinging) {
+                stopAlarmState();
+            }
+        });
+
+        // Inisialisasi tampilan awal
+        updateDisplay(totalDurationMs);
+    </script>
+</body>
+</html>

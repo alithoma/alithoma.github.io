@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Presensi Siswa - Santo Nicholas School</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+        }
+        h1, h2, h3, .brand-font {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .fade-in { animation: fadeIn 0.25s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex justify-center bg-slate-200 text-slate-800">
+
+    <div class="w-full max-w-md bg-slate-50 min-h-screen shadow-2xl relative flex flex-col overflow-hidden">
+
+        <!-- LOGIN SCREEN -->
+        <div id="login-screen" class="flex-1 flex flex-col justify-between p-6 bg-gradient-to-br from-indigo-900 via-blue-900 to-slate-900 text-white z-20">
+            <div class="mt-8 text-center">
+                <div class="w-20 h-20 bg-white/10 backdrop-blur-md rounded-3xl mx-auto flex items-center justify-center border border-white/20 shadow-xl mb-5">
+                    <i class="fa-solid fa-robot text-4xl text-cyan-400"></i>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 text-xs font-semibold tracking-wider uppercase border border-cyan-400/30">
+                    Coding • Robotics • STEAM
+                </span>
+                <h1 class="text-3xl font-extrabold mt-3 tracking-tight text-white">XPERT ACADEMY</h1>
+                <p class="text-blue-200 text-sm mt-1">Sistem Presensi Digital Pengajar</p>
+            </div>
+
+            <div class="bg-white/10 backdrop-blur-lg p-6 rounded-3xl border border-white/15 shadow-xl my-auto">
+                <form id="login-form" class="space-y-4">
+                    <div>
+                        <label for="password-input" class="block text-xs font-medium text-blue-200 uppercase tracking-wider mb-2">
+                            Kata Sandi Akses
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-blue-300">
+                                <i class="fa-solid fa-lock"></i>
+                            </span>
+                            <input type="password" id="password-input" required placeholder="Masukkan password..."
+                                class="w-full pl-11 pr-12 py-3.5 bg-slate-900/60 border border-white/20 rounded-2xl text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-transparent transition-all">
+                            <button type="button" id="toggle-password" class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-white">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="login-error" class="hidden text-rose-300 text-xs bg-rose-500/20 border border-rose-500/30 p-3 rounded-xl flex items-center gap-2">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span id="login-error-text">Password salah! Silakan coba lagi.</span>
+                    </div>
+
+                    <button type="submit" id="login-submit-btn"
+                        class="w-full py-3.5 px-4 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold rounded-2xl shadow-lg shadow-cyan-500/30 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+                        <span>Masuk ke Aplikasi</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </form>
+            </div>
+
+            <div class="text-center text-xs text-blue-300/60 pb-2">
+                &copy; 2027 XPERT ACADEMY. All rights reserved.
+            </div>
+        </div>
+
+        <!-- APP SCREEN -->
+        <div id="app-screen" class="hidden flex-1 flex flex-col h-screen">
+            <header class="bg-gradient-to-r from-indigo-900 to-blue-800 text-white px-5 pt-6 pb-5 rounded-b-3xl shadow-md z-10">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center border border-white/20">
+                            <i class="fa-solid fa-microchip text-cyan-300 text-lg"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-bold text-lg leading-tight">XPERT ACADEMY</h2>
+                            <p class="text-xs text-blue-200 flex items-center gap-1.5" id="status-indicator">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                                <span id="recap-month-label">Rekap Bulanan</span>
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="refresh-data-btn" title="Muat Ulang" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition active:scale-95">
+                            <i class="fa-solid fa-rotate-right text-sm"></i>
+                        </button>
+                        <button id="logout-btn" title="Keluar" class="w-9 h-9 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 flex items-center justify-center transition active:scale-95">
+                            <i class="fa-solid fa-right-from-bracket text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <main class="flex-1 overflow-y-auto px-5 py-4 space-y-4 pb-28">
+                <!-- Pengaturan Kelas -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3 fade-in">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Tanggal</label>
+                            <input type="date" id="attendance-date" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Pengajar</label>
+                            <input type="text" id="teacher-name" placeholder="Nama pengajar" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                            Program Ajar
+                        </label>
+                        <div class="relative">
+                            <select id="program-select" class="w-full pl-3 pr-9 py-2.5 bg-blue-50/70 border border-blue-200 rounded-xl text-xs font-bold text-blue-900 appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-blue-600">
+                                <i class="fa-solid fa-chevron-down text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="teaching-material" class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                            Materi Ajar
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                                <i class="fa-solid fa-book-open text-xs"></i>
+                            </span>
+                            <input type="text" id="teaching-material" placeholder="Contoh: S4A - Lesson 1 Spur Gear Transmission"
+                                class="w-full pl-8 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Statistik -->
+                <div class="grid grid-cols-4 gap-2 fade-in">
+                    <div class="bg-white p-2.5 rounded-2xl border border-slate-100 text-center shadow-sm">
+                        <span class="block text-[10px] font-bold text-slate-400 uppercase">Total</span>
+                        <span id="stat-total" class="text-base font-extrabold text-slate-700">0</span>
+                    </div>
+                    <div class="bg-emerald-50 p-2.5 rounded-2xl border border-emerald-100 text-center">
+                        <span class="block text-[10px] font-bold text-emerald-600 uppercase">Hadir</span>
+                        <span id="stat-hadir" class="text-base font-extrabold text-emerald-700">0</span>
+                    </div>
+                    <div class="bg-amber-50 p-2.5 rounded-2xl border border-amber-100 text-center">
+                        <span class="block text-[10px] font-bold text-amber-600 uppercase">Izin/Sakit</span>
+                        <span id="stat-izin" class="text-base font-extrabold text-amber-700">0</span>
+                    </div>
+                    <div class="bg-rose-50 p-2.5 rounded-2xl border border-rose-100 text-center">
+                        <span class="block text-[10px] font-bold text-rose-600 uppercase">Alpha</span>
+                        <span id="stat-alpha" class="text-base font-extrabold text-rose-700">0</span>
+                    </div>
+                </div>
+
+                <!-- Pencarian & Aksi Cepat -->
+                <div class="flex items-center gap-2">
+                    <div class="relative flex-1">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                            <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                        </span>
+                        <input type="text" id="search-student" placeholder="Cari nama siswa..." class="w-full pl-8 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <button id="mark-all-present" class="px-3 py-2 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold rounded-xl transition whitespace-nowrap active:scale-95">
+                        <i class="fa-solid fa-check-double mr-1"></i> Hadir Semua
+                    </button>
+                </div>
+
+                <!-- Daftar Siswa -->
+                <div class="space-y-2.5" id="student-list-container"></div>
+            </main>
+
+            <!-- Tombol Simpan -->
+            <div class="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-slate-100 via-slate-100 to-transparent pt-6">
+                <button id="submit-attendance-btn" class="w-full py-3.5 px-5 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white font-bold rounded-2xl shadow-lg shadow-blue-600/30 flex items-center justify-center gap-2 transition-all active:scale-[0.98]">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <span>Simpan Presensi</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- MODAL -->
+        <div id="custom-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-5">
+            <div class="bg-white w-full max-w-xs rounded-3xl p-6 text-center shadow-2xl">
+                <div id="modal-icon" class="w-16 h-16 rounded-full mx-auto flex items-center justify-center text-3xl mb-4 bg-emerald-100 text-emerald-600">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <h3 id="modal-title" class="text-lg font-extrabold text-slate-800">Berhasil!</h3>
+                <p id="modal-message" class="text-xs text-slate-500 mt-2 leading-relaxed"></p>
+                <button id="modal-close-btn" class="mt-5 w-full py-3 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ENDPOINT_URL = "https://script.google.com/macros/s/AKfycbyDkEitjCVlqkIxEt90XRYRafk2-s4uQU-y8R9eOG10j9tivAugbxMgADCoJolH0DME/exec";
+
+        const PROGRAMS = [
+            "Robotics Grade 1 - 3", "Robotics Grade 4 - 6", "Robotics Grade 7 - 9", "Robotics Grade 10 - 12",
+            "Coding 1", "Coding 2", "Coding 3", "Coding 4",
+            "STEAM 1", "STEAM 2", "STEAM 3", "STEAM 4"
+        ];
+
+        let sessionPassword = "";
+        let allStudents = [];
+        let attendanceRecords = {};
+
+        const loginScreen = document.getElementById('login-screen');
+        const appScreen = document.getElementById('app-screen');
+        const loginForm = document.getElementById('login-form');
+        const passwordInput = document.getElementById('password-input');
+        const togglePasswordBtn = document.getElementById('toggle-password');
+        const loginError = document.getElementById('login-error');
+        const loginErrorText = document.getElementById('login-error-text');
+        const loginSubmitBtn = document.getElementById('login-submit-btn');
+        const logoutBtn = document.getElementById('logout-btn');
+        const refreshDataBtn = document.getElementById('refresh-data-btn');
+
+        const dateInput = document.getElementById('attendance-date');
+        const teacherInput = document.getElementById('teacher-name');
+        const programSelect = document.getElementById('program-select');
+        const materialInput = document.getElementById('teaching-material');
+        const searchInput = document.getElementById('search-student');
+        const studentListContainer = document.getElementById('student-list-container');
+        const markAllPresentBtn = document.getElementById('mark-all-present');
+        const submitBtn = document.getElementById('submit-attendance-btn');
+        const recapMonthLabel = document.getElementById('recap-month-label');
+
+        const customModal = document.getElementById('custom-modal');
+        const modalIcon = document.getElementById('modal-icon');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalCloseBtn = document.getElementById('modal-close-btn');
+
+        function showModal(type, title, message, hideClose = false) {
+            customModal.classList.remove('hidden');
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            modalCloseBtn.classList.toggle('hidden', hideClose);
+
+            if (type === 'success') {
+                modalIcon.className = "w-16 h-16 rounded-full mx-auto flex items-center justify-center text-3xl mb-4 bg-emerald-100 text-emerald-600";
+                modalIcon.innerHTML = '<i class="fa-solid fa-check"></i>';
+            } else if (type === 'error') {
+                modalIcon.className = "w-16 h-16 rounded-full mx-auto flex items-center justify-center text-3xl mb-4 bg-rose-100 text-rose-600";
+                modalIcon.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+            } else {
+                modalIcon.className = "w-16 h-16 rounded-full mx-auto flex items-center justify-center text-3xl mb-4 bg-blue-100 text-blue-600";
+                modalIcon.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            }
+        }
+
+        modalCloseBtn.addEventListener('click', () => customModal.classList.add('hidden'));
+
+        togglePasswordBtn.addEventListener('click', () => {
+            const isPass = passwordInput.type === 'password';
+            passwordInput.type = isPass ? 'text' : 'password';
+            togglePasswordBtn.innerHTML = isPass ? '<i class="fa-solid fa-eye-slash"></i>' : '<i class="fa-solid fa-eye"></i>';
+        });
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const pwd = passwordInput.value.trim();
+            if (!pwd) return;
+
+            loginError.classList.add('hidden');
+            loginSubmitBtn.disabled = true;
+            loginSubmitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Memvalidasi...</span>';
+
+            try {
+                const res = await fetch(ENDPOINT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'verifyLogin', password: pwd })
+                });
+                const data = await res.json();
+
+                if (data.status === 'success') {
+                    sessionPassword = pwd;
+                    passwordInput.value = '';
+                    loginScreen.classList.add('hidden');
+                    appScreen.classList.remove('hidden');
+                    initApp();
+                } else {
+                    loginErrorText.textContent = data.message || 'Password salah! Silakan coba lagi.';
+                    loginError.classList.remove('hidden');
+                }
+            } catch (err) {
+                loginErrorText.textContent = 'Gagal memvalidasi akses. Periksa koneksi internet.';
+                loginError.classList.remove('hidden');
+            } finally {
+                loginSubmitBtn.disabled = false;
+                loginSubmitBtn.innerHTML = '<span>Masuk ke Aplikasi</span><i class="fa-solid fa-arrow-right"></i>';
+            }
+        });
+
+        logoutBtn.addEventListener('click', () => {
+            sessionPassword = "";
+            appScreen.classList.add('hidden');
+            loginScreen.classList.remove('hidden');
+        });
+
+        function initApp() {
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            dateInput.value = `${yyyy}-${mm}-${dd}`;
+
+            programSelect.innerHTML = '<option value="ALL">-- Semua Program --</option>';
+            PROGRAMS.forEach(prog => {
+                const opt = document.createElement('option');
+                opt.value = prog;
+                opt.textContent = prog;
+                programSelect.appendChild(opt);
+            });
+
+            fetchStudentsAndRecap();
+        }
+
+        function getSelectedMonth() {
+            const val = dateInput.value;
+            if (val && val.length >= 7) return val.slice(0, 7);
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        async function fetchStudentsAndRecap() {
+            const month = getSelectedMonth();
+            recapMonthLabel.textContent = `Rekap ${month}`;
+
+            studentListContainer.innerHTML = `
+                <div class="text-center py-10 text-slate-400">
+                    <i class="fa-solid fa-circle-notch fa-spin text-2xl text-blue-600 mb-2"></i>
+                    <p class="text-xs">Memuat data siswa & rekapan...</p>
+                </div>
+            `;
+
+            try {
+                const url = `${ENDPOINT_URL}?action=getStudents&password=${encodeURIComponent(sessionPassword)}&month=${encodeURIComponent(month)}`;
+                const res = await fetch(url);
+                const data = await res.json();
+
+                if (data.status === 'unauthorized') {
+                    logoutBtn.click();
+                    return;
+                }
+                if (data.status !== 'success' || !Array.isArray(data.students)) {
+                    throw new Error(data.message || 'Gagal memuat data.');
+                }
+
+                allStudents = data.students;
+                resetAttendanceState();
+                renderStudentList();
+            } catch (err) {
+                studentListContainer.innerHTML = `
+                    <div class="bg-white p-6 rounded-2xl text-center border border-rose-100">
+                        <p class="text-xs font-semibold text-rose-600">Gagal memuat data siswa.</p>
+                    </div>
+                `;
+            }
+        }
+
+        refreshDataBtn.addEventListener('click', fetchStudentsAndRecap);
+        dateInput.addEventListener('change', fetchStudentsAndRecap);
+
+        function resetAttendanceState() {
+            attendanceRecords = {};
+            allStudents.forEach(s => {
+                attendanceRecords[s.id] = 'Hadir';
+            });
+        }
+
+        function getFilteredStudents() {
+            const prog = programSelect.value;
+            const q = searchInput.value.toLowerCase().trim();
+            return allStudents.filter(s => {
+                const matchProg = prog === 'ALL' || (s.program && s.program.toLowerCase().includes(prog.toLowerCase()));
+                const matchQ = s.name.toLowerCase().includes(q) || (s.id && s.id.toLowerCase().includes(q));
+                return matchProg && matchQ;
+            });
+        }
+
+        function renderStudentList() {
+            const filtered = getFilteredStudents();
+            studentListContainer.innerHTML = '';
+
+            if (filtered.length === 0) {
+                studentListContainer.innerHTML = `
+                    <div class="bg-white p-8 rounded-2xl text-center border border-slate-100">
+                        <i class="fa-solid fa-user-slash text-3xl text-slate-300 mb-2"></i>
+                        <p class="text-xs font-semibold text-slate-500">Tidak ada siswa ditemukan</p>
+                    </div>
+                `;
+                updateStats(filtered);
+                return;
+            }
+
+            filtered.forEach(student => {
+                const currentStatus = attendanceRecords[student.id] || 'Hadir';
+                const datesText = Array.isArray(student.meetingDates) && student.meetingDates.length > 0
+                    ? student.meetingDates.join(', ')
+                    : '-';
+                const countVal = Number(student.meetingCount || 0);
+
+                const card = document.createElement('div');
+                card.className = "bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex flex-col gap-2.5 fade-in";
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start gap-2">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500">${student.id}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700">${countVal}x Pertemuan</span>
+                            </div>
+                            <h4 class="font-bold text-sm text-slate-800 mt-1 truncate">${student.name}</h4>
+                            <p class="text-[11px] text-blue-600 font-medium truncate">${student.program || 'Program Umum'}</p>
+                            <p class="text-[10px] text-slate-500 mt-1">
+                                <span class="font-semibold text-slate-600">Tgl:</span> ${datesText}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-4 gap-1.5 pt-1 border-t border-slate-50">
+                        ${['Hadir', 'Izin', 'Sakit', 'Alpha'].map(status => {
+                            const active = currentStatus === status;
+                            let cls = "bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100";
+                            if (active) {
+                                if (status === 'Hadir') cls = "bg-emerald-500 text-white border-emerald-600 shadow-sm";
+                                if (status === 'Izin') cls = "bg-amber-500 text-white border-amber-600 shadow-sm";
+                                if (status === 'Sakit') cls = "bg-blue-500 text-white border-blue-600 shadow-sm";
+                                if (status === 'Alpha') cls = "bg-rose-500 text-white border-rose-600 shadow-sm";
+                            }
+                            return `
+                                <button type="button" onclick="setStudentStatus('${student.id}', '${status}')"
+                                    class="py-1.5 px-1 rounded-xl text-[11px] font-bold border transition-all active:scale-95 ${cls}">
+                                    ${status}
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+                studentListContainer.appendChild(card);
+            });
+
+            updateStats(filtered);
+        }
+
+        window.setStudentStatus = function(studentId, status) {
+            attendanceRecords[studentId] = status;
+            renderStudentList();
+        };
+
+        function updateStats(list) {
+            let hadir = 0, izinSakit = 0, alpha = 0;
+            list.forEach(s => {
+                const st = attendanceRecords[s.id] || 'Hadir';
+                if (st === 'Hadir') hadir++;
+                else if (st === 'Izin' || st === 'Sakit') izinSakit++;
+                else if (st === 'Alpha') alpha++;
+            });
+            document.getElementById('stat-total').textContent = list.length;
+            document.getElementById('stat-hadir').textContent = hadir;
+            document.getElementById('stat-izin').textContent = izinSakit;
+            document.getElementById('stat-alpha').textContent = alpha;
+        }
+
+        programSelect.addEventListener('change', renderStudentList);
+        searchInput.addEventListener('input', renderStudentList);
+
+        markAllPresentBtn.addEventListener('click', () => {
+            getFilteredStudents().forEach(s => { attendanceRecords[s.id] = 'Hadir'; });
+            renderStudentList();
+        });
+
+        submitBtn.addEventListener('click', async () => {
+            const filtered = getFilteredStudents();
+            const tanggal = dateInput.value;
+            const pengajar = teacherInput.value.trim();
+            const materiAjar = materialInput.value.trim();
+
+            if (!tanggal) return showModal('error', 'Tanggal Kosong', 'Pilih tanggal presensi terlebih dahulu.');
+            if (!pengajar) { teacherInput.focus(); return showModal('error', 'Pengajar Kosong', 'Isi nama pengajar terlebih dahulu.'); }
+            if (!materiAjar) { materialInput.focus(); return showModal('error', 'Materi Kosong', 'Isi materi ajar terlebih dahulu.'); }
+            if (filtered.length === 0) return showModal('error', 'Data Kosong', 'Tidak ada siswa yang ditampilkan.');
+
+            const payload = {
+                action: 'saveAttendance',
+                password: sessionPassword,
+                tanggal,
+                pengajar,
+                programFilter: programSelect.value,
+                materiAjar,
+                records: filtered.map(s => ({
+                    idSiswa: s.id,
+                    namaSiswa: s.name,
+                    program: s.program || programSelect.value,
+                    status: attendanceRecords[s.id] || 'Hadir'
+                }))
+            };
+
+            try {
+                showModal('loading', 'Menyimpan...', 'Sedang menyimpan data presensi.', true);
+
+                const res = await fetch(ENDPOINT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await res.json();
+
+                if (result.status === 'unauthorized') {
+                    customModal.classList.add('hidden');
+                    logoutBtn.click();
+                    return;
+                }
+                if (result.status !== 'success') {
+                    throw new Error(result.message || 'Gagal menyimpan.');
+                }
+
+                // Perbarui rekapan di memori agar langsung tampil di kartu siswa
+                const updatedList = (result.data && result.data.updatedStudents) || [];
+                const mapUpdated = {};
+                updatedList.forEach(u => { mapUpdated[u.id] = u; });
+
+                allStudents = allStudents.map(s => {
+                    if (mapUpdated[s.id]) {
+                        return {
+                            ...s,
+                            meetingCount: mapUpdated[s.id].meetingCount,
+                            meetingDates: mapUpdated[s.id].meetingDates
+                        };
+                    }
+                    return s;
+                });
+
+                renderStudentList();
+                showModal('success', 'Tersimpan!', `Presensi ${payload.records.length} siswa berhasil disimpan.`);
+            } catch (err) {
+                showModal('error', 'Gagal Menyimpan', err.message || 'Terjadi kendala saat menyimpan.');
+            }
+        });
+    </script>
+</body>
+</html>
